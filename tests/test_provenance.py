@@ -243,13 +243,21 @@ class ProvenanceTest(RepoTestCase):
     def test_why_explains_bad_locations(self):
         self.repo.commit("a.py", "x = 1\n")
         self.repo.write("a.py", "x = 1\ny = 2\n")
-        cases = {"a.py": "expected path/to/file:LINE", "a.py:99": "no line 99", "a.py:2": "Is the line committed?"}
+        cases = {"a.py": "expected path/to/file:LINE", "a.py:99": "no line 99", "a.py:0": "Lines start at 1",
+                 "a.py:2": "isn't committed yet", "nope.py:1": "nope.py not found"}
         for location, message in cases.items():
             with self.subTest(location):
                 result = self.repo.run("python3", str(WHY), location, check=False)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message, result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
+
+    def test_why_follows_lines_shifted_by_uncommitted_edits(self):
+        self.repo.commit("a.py", "x = 1\nkeep = 2\n", "original")
+        self.repo.write("a.py", "import os\nx = 1\nkeep = 2\n")
+        out = self.repo.run("python3", str(WHY), "a.py:3").stdout
+        self.assertIn("Line:   keep = 2", out)
+        self.assertIn("original", out)
 
     def test_why_leaves_no_bytecode_behind(self):
         self.repo.commit("a.py", "x = 1\n")

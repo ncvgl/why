@@ -19,7 +19,7 @@ git clone https://github.com/ncvgl/why /tmp/why
 /tmp/why/install.sh path/to/your/repo
 ```
 
-Commit the `.claude/` folder it adds and restart any open Claude Code session. Then ask Claude "why is line 42 of foo.py like this?"
+It adds a `.claude/` folder and one line to `CLAUDE.md`. Commit both and restart any open Claude Code session. Then ask Claude "why is line 42 of foo.py like this?"
 
 ## Share with your team (optional)
 

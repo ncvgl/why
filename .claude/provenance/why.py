@@ -20,8 +20,8 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
 
-def blame(file: str, line: int, rev: str) -> tuple[str, str, str]:
-    out = git("blame", "--porcelain", "-L", f"{line},{line}", rev, "--", file)
+def blame(file: str, line: int, rev: str | None) -> tuple[str, str, str]:
+    out = git("blame", "--porcelain", "-L", f"{line},{line}", *([rev] if rev else []), "--", file)
     sha = out.split()[0]
     filename = re.search(r"^filename (.+)$", out, re.M).group(1)
     content = next(l[1:] for l in out.splitlines() if l.startswith("\t"))
@@ -179,7 +179,7 @@ def render(entry: dict, width: int, seen: set[str]) -> list[str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Show the Claude session reasoning behind a line of code.")
     parser.add_argument("location", help="path/to/file:LINE")
-    parser.add_argument("--rev", default="HEAD", help="blame as of this revision (to dig past a refactor)")
+    parser.add_argument("--rev", help="blame as of this revision (to dig past a refactor); default: your working copy")
     parser.add_argument("--before", type=int, default=12, help="transcript entries to show before the edit")
     parser.add_argument("--width", type=int, default=1500, help="truncate each printed block to this many chars")
     parser.add_argument("--remote", action="store_true", help="read the shared copy from the bucket even if a local one exists")
@@ -190,14 +190,17 @@ def main() -> None:
         parser.error("expected path/to/file:LINE")
     if not Path(file).is_file():
         sys.exit(f"{file} not found.")
+    if int(line_text) < 1:
+        sys.exit("Lines start at 1.")
     if int(line_text) > len(Path(file).read_text(errors="ignore").splitlines()):
         sys.exit(f"{file} has no line {line_text}.")
     try:
-        line = locate(file, int(line_text), args.rev) if args.rev != "HEAD" else int(line_text)
+        line = locate(file, int(line_text), args.rev) if args.rev else int(line_text)
         sha, filename, content = blame(file, line, args.rev)
     except subprocess.CalledProcessError as e:
-        sys.exit(f"git couldn't blame {file}:{line_text} at {args.rev}: {e.stderr.strip()}\n"
-                 "Is the line committed? Uncommitted lines have no history yet (see git diff).")
+        sys.exit(f"git couldn't blame {file}:{line_text}: {e.stderr.strip()}")
+    if set(sha) == {"0"}:
+        sys.exit(f"{file}:{line} isn't committed yet, so it has no history (see git diff).")
     print(f"Line:   {content.strip()}")
     print(f"Commit: {git('log', '-1', '--format=%h %ad %an%n%n%B', '--date=short', sha).strip()}\n")
 
