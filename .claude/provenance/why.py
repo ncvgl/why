@@ -10,6 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
 import transcripts
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
@@ -184,16 +185,27 @@ def main() -> None:
     parser.add_argument("--remote", action="store_true", help="read the shared copy from the bucket even if a local one exists")
     args = parser.parse_args()
 
-    file, line = args.location.rsplit(":", 1)
-    line = locate(file, int(line), args.rev) if args.rev != "HEAD" else int(line)
-    sha, filename, content = blame(file, line, args.rev)
+    file, _, line_text = args.location.rpartition(":")
+    if not file or not line_text.isdigit():
+        parser.error("expected path/to/file:LINE")
+    if not Path(file).is_file():
+        sys.exit(f"{file} not found.")
+    if int(line_text) > len(Path(file).read_text(errors="ignore").splitlines()):
+        sys.exit(f"{file} has no line {line_text}.")
+    try:
+        line = locate(file, int(line_text), args.rev) if args.rev != "HEAD" else int(line_text)
+        sha, filename, content = blame(file, line, args.rev)
+    except subprocess.CalledProcessError as e:
+        sys.exit(f"git couldn't blame {file}:{line_text} at {args.rev}: {e.stderr.strip()}\n"
+                 "Is the line committed? Uncommitted lines have no history yet (see git diff).")
     print(f"Line:   {content.strip()}")
     print(f"Commit: {git('log', '-1', '--format=%h %ad %an%n%n%B', '--date=short', sha).strip()}\n")
 
     meta = trailers(sha)
     session = meta.get("Claude-Session")
     if not session:
-        print(f"No Claude-Session trailer. Older history: git log -L {line},{line}:{file}  or  --rev {sha}^")
+        older = f"  or  --rev {sha}^" if git("rev-list", "--parents", "-n", "1", sha).split()[1:] else ""
+        print(f"No Claude-Session trailer. Older history: git log -L {line},{line}:{file}{older}")
         return
     if session.startswith("http"):
         print(f"Made in a cloud session: {session}")

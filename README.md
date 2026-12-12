@@ -6,20 +6,20 @@ Ask your coding agent why any line of code exists. It finds the Claude Code conv
 
 ## How it works
 
-1. Every commit Claude makes gets the ID of the conversation that made it.
+1. Every commit Claude makes gets the ID of the conversation that made it. Your own commits are left alone.
 2. The `why` skill blames a line, opens that conversation, and shows the prompt and reasoning behind the edit.
 3. Your agent uses it on its own before changing code it doesn't understand.
 
 ## Install
 
-Needs `python3`, `jq` and git.
+Needs git, Python 3.9+ and `jq` (`brew install jq` or `apt install jq`).
 
 ```bash
 git clone https://github.com/ncvgl/why /tmp/why
 /tmp/why/install.sh path/to/your/repo
 ```
 
-Commit the `.claude/` folder it adds. Then ask Claude "why is line 42 of foo.py like this?"
+Commit the `.claude/` folder it adds and restart any open Claude Code session. Then ask Claude "why is line 42 of foo.py like this?"
 
 ## Share with your team (optional)
 

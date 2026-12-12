@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import time
@@ -239,10 +240,34 @@ class ProvenanceTest(RepoTestCase):
         self.assertIn("value = compute(1)", out)
         self.assertIn("original", out)
 
+    def test_why_explains_bad_locations(self):
+        self.repo.commit("a.py", "x = 1\n")
+        self.repo.write("a.py", "x = 1\ny = 2\n")
+        cases = {"a.py": "expected path/to/file:LINE", "a.py:99": "no line 99", "a.py:2": "Is the line committed?"}
+        for location, message in cases.items():
+            with self.subTest(location):
+                result = self.repo.run("python3", str(WHY), location, check=False)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_why_leaves_no_bytecode_behind(self):
+        self.repo.commit("a.py", "x = 1\n")
+        shutil.rmtree(PROVENANCE / "__pycache__", ignore_errors=True)
+        self.repo.run("python3", str(WHY), "a.py:1")
+        self.assertFalse((PROVENANCE / "__pycache__").exists())
+
     def test_why_without_trailer_points_to_history(self):
         self.repo.commit("a.py", "x = 1\n")
         out = self.repo.run("python3", str(WHY), "a.py:1").stdout
         self.assertIn("No Claude-Session trailer", out)
+        self.assertIn("--rev", out)
+
+    def test_why_on_the_root_commit_offers_no_parent(self):
+        root = self.repo.git("rev-list", "--max-parents=0", "HEAD").stdout.strip()
+        out = self.repo.run("python3", str(WHY), "README.md:1").stdout
+        self.assertIn("No Claude-Session trailer", out)
+        self.assertNotIn(f"{root}^", out)
 
 
 if __name__ == "__main__":
