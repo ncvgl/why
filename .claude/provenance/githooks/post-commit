@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/claude-context.sh"
+fresh_claude_context || exit 0
+
+session=$(jq -r '.session_id // empty' "$context_file")
+transcript=$(jq -r '.transcript_path // empty' "$context_file")
+rm -f "$context_file"
+[[ -n "$session" && -f "$transcript" ]] || exit 0
+
+repo_root=$(git rev-parse --show-toplevel)
+bucket=${PROVENANCE_BUCKET:-$(git config provenance.bucket)}
+[[ -n "$bucket" ]] || exit 0
+log="$(git rev-parse --path-format=absolute --git-common-dir)/provenance-upload.log"
+PROVENANCE_BUCKET="$bucket" nohup python3 "$(cd "$(dirname "$0")/.." && pwd)/transcripts.py" upload "$transcript" "$session" "$repo_root" >>"$log" 2>&1 &

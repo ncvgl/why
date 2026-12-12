@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+src=$(cd "$(dirname "$0")" && pwd)
+target=$(git -C "${1:-.}" rev-parse --show-toplevel)
+
+mkdir -p "$target/.claude/skills"
+rm -rf "$target/.claude/provenance" "$target/.claude/skills/why"
+cp -R "$src/.claude/provenance" "$target/.claude/provenance"
+cp -R "$src/.claude/skills/why" "$target/.claude/skills/why"
+find "$target/.claude/provenance" -name __pycache__ -prune -exec rm -rf {} +
+
+settings="$target/.claude/settings.json"
+[[ -f "$settings" ]] || echo '{}' > "$settings"
+merged=$(jq --slurpfile add "$src/.claude/settings.json" '
+  reduce ($add[0].hooks | to_entries[]) as $e (.;
+    .hooks[$e.key] = (((.hooks[$e.key] // []) + $e.value) | unique))' "$settings")
+printf '%s\n' "$merged" > "$settings"
+
+echo "Installed in $target. Commit .claude/ so teammates get it too."
+existing=$(git -C "$target" config core.hooksPath || true)
+if [[ -n "$existing" && "$existing" != ".claude/provenance/githooks" ]]; then
+  echo "core.hooksPath is already $existing: call .claude/provenance/githooks/prepare-commit-msg and post-commit from your hooks."
+fi

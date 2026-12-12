@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/claude-context.sh"
+fresh_claude_context || exit 0
+
+session=$(jq -r '.session_id // empty' "$context_file")
+tool_use=$(jq -r '.tool_use_id // empty' "$context_file")
+args=()
+[[ -n "$session" ]] && args+=(--trailer "Claude-Session: $session")
+[[ -n "$tool_use" ]] && args+=(--trailer "Claude-Tool-Use: $tool_use")
+(( ${#args[@]} )) && git interpret-trailers --in-place --if-exists replace "${args[@]}" "$1"
+exit 0
