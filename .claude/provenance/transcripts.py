@@ -163,7 +163,7 @@ def explain(stderr: str, session: str) -> str:
         return (
             f"Session {session} was never uploaded to {BUCKET}: its commit predates sharing, or the upload "
             "failed (the committer's .git/provenance-upload.log says why). Ask the committer to upload it with "
-            "devtools/provenance/transcripts.py upload."
+            ".claude/provenance/transcripts.py upload."
         )
     return f"Couldn't fetch session {session} from {BUCKET}:\n{stderr.strip()[-500:]}"
 

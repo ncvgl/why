@@ -197,7 +197,7 @@ def main() -> None:
         return
     if session.startswith("http"):
         print(f"Made in a cloud session: {session}")
-        print("Read it with the claude-code-remote list_events tool (session id is the URL's last part), or open the URL.")
+        print("Open the URL to read it, or ask its author to share it.")
         return
 
     needle = content.strip()

@@ -23,12 +23,12 @@ ENTRIES = [
     {"type": "user", "message": {"role": "user", "content": "<task-notification>subagent result</task-notification>"}},
     {"type": "attachment", "attachment": {"big": "x" * 100}},
     {"type": "assistant", "timestamp": "2026-12-10T10:00:05Z", "message": {"role": "assistant", "content": [
-        {"type": "thinking", "thinking": f"Meta token {TOKEN} is in the logs", "signature": "SIG" * 50},
+        {"type": "thinking", "thinking": f"API token {TOKEN} is in the logs", "signature": "SIG" * 50},
         {"type": "text", "text": "Reading the config."},
         {"type": "tool_use", "id": "toolu_read", "name": "Read", "input": {"file_path": "/repo/.env"}},
     ]}},
-    {"type": "user", "toolUseResult": {"file": "WA_TOKEN=secret-value-123"}, "message": {"role": "user", "content": [
-        {"type": "tool_result", "tool_use_id": "toolu_read", "content": "WA_TOKEN=secret-value-123 patient John Doe"},
+    {"type": "user", "toolUseResult": {"file": "API_TOKEN=secret-value-123"}, "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "toolu_read", "content": "API_TOKEN=secret-value-123 customer John Doe"},
         {"type": "text", "text": "<system-reminder>user email is someone@example.com</system-reminder>"},
     ]}},
     {"type": "assistant", "timestamp": "2026-12-10T10:00:09Z", "message": {"role": "assistant", "content": [
@@ -64,7 +64,7 @@ class TranscriptsTest(RepoTestCase):
         self.assertIn('"file_path": "/repo/.env"', text)
         self.assertIn("TIMEOUT = 5", text)
         self.assertIn("an email from a colleague", text)
-        for gone in ("secret output", "subagent result", "patient John Doe", "secret-value-123", "someone@example.com", "SIGSIG", "attachment", "meta"):
+        for gone in ("secret output", "subagent result", "customer John Doe", "secret-value-123", "someone@example.com", "SIGSIG", "attachment", "meta"):
             self.assertNotIn(gone, text)
         self.assertIn('"content": "[omitted]"', text)
 
@@ -105,7 +105,7 @@ class TranscriptsTest(RepoTestCase):
         self.wait_for(uploaded)
         text = gzip.decompress(uploaded.read_bytes()).decode()
         self.assertIn("Shorten the timeout please", text)
-        self.assertNotIn("patient John Doe", text)
+        self.assertNotIn("customer John Doe", text)
         self.assertFalse(self.repo.context_file.exists())
 
     def test_session_without_a_commit_is_never_uploaded(self):
@@ -175,7 +175,7 @@ class TranscriptsTest(RepoTestCase):
         self.wait_for(uploaded)
         first_upload = gzip.decompress(uploaded.read_bytes()).decode()
         self.append(
-            self.entry("thinking", thinking="Meta retries at 20s, so 15 is safer.", ts="2026-12-10T12:00:00Z"),
+            self.entry("thinking", thinking="Stripe retries at 20s, so 15 is safer.", ts="2026-12-10T12:00:00Z"),
             self.entry("tool_use", id="toolu_e2", name="Write", input={"file_path": "/r/cfg.py", "content": "TIMEOUT = 15\n"}, ts="2026-12-10T12:00:01Z"),
             self.entry("tool_use", id="toolu_c2", name="Bash", input={"command": "git commit -m second"}, ts="2026-12-10T12:00:02Z"),
         )
@@ -187,7 +187,7 @@ class TranscriptsTest(RepoTestCase):
         self.assertNotIn("toolu_c2", first_upload)
 
         latest = self.why("cfg.py:1", "--remote", "--before", "1").stdout
-        self.assertIn("Meta retries at 20s", latest)
+        self.assertIn("Stripe retries at 20s", latest)
         self.assertIn("toolu_e2", latest)
         self.assertNotIn("toolu_e1", latest)
 

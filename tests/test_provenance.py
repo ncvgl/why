@@ -180,7 +180,7 @@ class ProvenanceTest(RepoTestCase):
         entries = [
             {"type": "user", "timestamp": "2026-12-01T09:30:00.000Z", "message": {"role": "user", "content": "Make the webhook wait longer"}},
             {"type": "assistant", "message": {"content": [
-                {"type": "thinking", "thinking": "Meta retries after 40s, so 42 avoids a double delivery."},
+                {"type": "thinking", "thinking": "Stripe retries after 40s, so 42 avoids a double delivery."},
                 {"type": "tool_use", "id": "toolu_edit", "name": "Write",
                  "input": {"file_path": str(self.repo.root / "cfg.py"), "content": line + "\n"}},
             ]}},
@@ -192,7 +192,7 @@ class ProvenanceTest(RepoTestCase):
         self.repo.claude_runs("git commit -m t", "toolu_commit")
         self.repo.commit("cfg.py", line + "\n", "Webhook timeout")
         out = self.repo.run("python3", str(WHY), "cfg.py:1").stdout
-        self.assertIn("Meta retries after 40s", out)
+        self.assertIn("Stripe retries after 40s", out)
         self.assertIn("toolu_edit", out)
         self.assertIn("2026-12-01 09:30:00 UTC [user] Make the webhook wait longer", out)
 
