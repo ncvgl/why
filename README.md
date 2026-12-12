@@ -1,37 +1,32 @@
 # why
 
-Your Claude Code sessions are the best documentation your code will ever have: every prompt says why a line should exist, every reply says how the agent decided. This keeps them.
+Ask your coding agent why any line of code exists. It finds the Claude Code conversation that wrote it and reads your original request.
 
-- A hook stamps every agent commit with the session that made it (`Claude-Session` and `Claude-Tool-Use` trailers).
-- The `why` skill teaches the agent to go from any line, through `git blame`, to the prompt and reasoning that wrote it.
-- Optionally, each agent commit uploads a stripped copy of the session to a bucket, so anyone's agent can ask about anyone's code.
+![Before: the conversation behind a line is lost after the commit. After: the commit points to it, and the agent reads it before touching the line.](assets/before-after.png)
 
-```
-$ python3 .claude/provenance/why.py src/timestamps.py:42
-Line:   return ts + timedelta(hours=24)
-Commit: 3f1c2ab 2026-12-03 Delay timestamps by 24h
-...
-== User requests leading to the edit ==
-2026-12-03 14:02:11 UTC [user] delay the timestamp by 24h because ...
-```
+## How it works
+
+1. Every commit Claude makes gets the ID of the conversation that made it.
+2. The `why` skill blames a line, opens that conversation, and shows the prompt and reasoning behind the edit.
+3. Your agent uses it on its own before changing code it doesn't understand.
 
 ## Install
 
-Needs `python3`, `jq` and Claude Code.
+Needs `python3`, `jq` and git.
 
 ```bash
 git clone https://github.com/ncvgl/why /tmp/why
 /tmp/why/install.sh path/to/your/repo
 ```
 
-It copies `.claude/provenance/` and `.claude/skills/why/` into your repo and merges the hooks into `.claude/settings.json`. The first agent commit points `core.hooksPath` at `.claude/provenance/githooks` (unless you already use another hooks path). Commits you make by hand are never touched.
+Commit the `.claude/` folder it adds. Then ask Claude "why is line 42 of foo.py like this?"
 
-## Sharing sessions (optional)
+## Share with your team (optional)
+
+Conversations stay on your machine by default, so only you can trace your own lines. To let teammates' agents read them, point the repo at a Google Cloud Storage bucket:
 
 ```bash
 git config provenance.bucket gs://your-bucket
 ```
 
-After each agent commit the session is uploaded in the background with `gcloud`: messages, thinking and tool inputs only. Tool outputs are dropped and secrets redacted (common token formats plus the values in your `.env` files). Failures go to `.git/provenance-upload.log` and never block the commit. Turn on object versioning to keep every upload. Without a bucket, nothing leaves your machine.
-
-Read the redaction in `.claude/provenance/transcripts.py` before you share with anyone: your prompts go up as you wrote them.
+Each Claude commit then uploads its conversation, minus tool outputs and secrets. Your prompts are uploaded as written, so share only with people you trust.
